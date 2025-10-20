@@ -7,37 +7,49 @@ SearXNG 在 Windows 10 使用 Docker 部署（逐步指南）
 
 一、前置检查（Windows 10）
 - 已安装并开启 Docker Desktop（建议使用 WSL2 后端）
-- 终端（PowerShell 或 cmd）中检查：
-  - docker --version
-  - docker compose version
-  - python --version
-- 若 docker compose version 正常输出，继续下一步。
+- 在 PowerShell 或 CMD 中依次执行以下命令（注意：不要在命令前面输入破折号 -）：
+```
+docker --version
+docker compose version
+python --version
+```
+- 若能正常输出版本信息，继续下一步。
 
 二、准备工作目录与配置
-- 新建一个空文件夹作为部署目录（例如 C:\searxng）
-- 在该目录内准备两个文件：
-  1) docker-compose.yml（本仓库已提供范例）
-  2) .env（从 .env.example 复制生成）
-- 使用本仓库：
-  - 克隆或下载当前仓库到本地
-  - 进入仓库目录
-  - 复制环境文件
-    - PowerShell: cp .env.example .env
-    - 或: copy .env.example .env
-- 生成并填写 SEARXNG_SECRET（务必替换为随机值）：
-  - PowerShell: python -c "import secrets; print(secrets.token_urlsafe(64))"
-  - 将输出粘贴到 .env 中的 SEARXNG_SECRET= 后面
-- 如需更换端口，修改 .env 中 SEARXNG_PORT（默认 8080）
-- 如需对外访问，设置 SEARXNG_BASE_URL，例如 https://search.example.com/
+1) 新建一个空文件夹作为部署目录（例如 C:\searxng）
+2) 在该目录内准备两个文件：
+   - docker-compose.yml（本仓库已提供范例）
+   - .env（从 .env.example 复制生成）
+3) 使用本仓库：
+   - 克隆或下载当前仓库到本地
+   - 进入仓库目录
+   - 复制环境文件（任选其一）
+```
+# PowerShell
+gci .env.example | cp -Destination .env
+# 或者（CMD）
+copy .env.example .env
+```
+4) 生成并填写 SEARXNG_SECRET（务必替换为随机值）：
+```
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+将输出粘贴到 .env 中的 SEARXNG_SECRET= 后面。
+5) 如需更换端口，修改 .env 中 SEARXNG_PORT（默认 8080）。
+6) 如需对外访问，设置 SEARXNG_BASE_URL，例如 https://search.example.com/（注意以 / 结尾）。
 
 三、一键启动
-- 在部署目录（含 docker-compose.yml 的目录）执行：
-  - docker compose up -d
-- 查看实时日志（可选）：
-  - docker compose logs -f searxng
-- 首次启动完成后访问：
-  - 本机: http://localhost:8080
-  - 局域网其他设备（如开启端口转发/防火墙放行）: http://<你的电脑IP>:8080
+在部署目录（含 docker-compose.yml 的目录）执行：
+```
+docker compose up -d
+```
+查看实时日志（可选）：
+```
+docker compose logs -f searxng
+```
+首次启动完成后访问：
+- 本机: http://localhost:8080
+- 局域网其他设备（如开启端口转发/防火墙放行）: http://<你的电脑IP>:8080
 
 四、自定义配置（可选）
 - 默认镜像自带合理的默认配置，开箱可用。
@@ -45,23 +57,35 @@ SearXNG 在 Windows 10 使用 Docker 部署（逐步指南）
   1) 在部署目录新建文件夹 searxng
   2) 在 searxng 目录内创建 settings.yml（可从官方文档复制示例并按需修改）
   3) 编辑 docker-compose.yml，增加卷挂载（取消注释以下两行）：
-     - volumes:
-     -   - ./searxng:/etc/searxng:ro
+```
+    volumes:
+      - ./searxng:/etc/searxng:ro
+```
   4) 重启服务：
-     - docker compose up -d
+```
+ docker compose up -d
+```
 - 提示：若仅为 UI 名称、时区、基础访问地址等基础项，.env 环境变量即可满足。
 
 五、升级与维护
 - 拉取最新镜像并重启：
-  - docker compose pull
-  - docker compose up -d
+```
+docker compose pull
+docker compose up -d
+```
 - 查看状态/日志：
-  - docker compose ps
-  - docker compose logs -f searxng
+```
+docker compose ps
+docker compose logs -f searxng
+```
 - 停止与移除容器（不删配置）：
-  - docker compose down
+```
+docker compose down
+```
 - 完全清理（包含匿名数据卷）：
-  - docker compose down --volumes
+```
+docker compose down --volumes
+```
 
 六、上线到域名 + HTTPS（进阶）
 - 步骤概览：
@@ -72,14 +96,51 @@ SearXNG 在 Windows 10 使用 Docker 部署（逐步指南）
 - 小贴士：本地 .env 中将 SEARXNG_BASE_URL 设置为你的 HTTPS 域名（注意以 / 结尾），能让某些跳转与链接更一致。
 
 七、常见问题排查
-- docker compose up -d 报端口被占用
-  - 修改 .env 里的 SEARXNG_PORT（例如 8888），然后重新启动
-- 启动后 30 秒仍无法访问
-  - 查看日志：docker compose logs -f searxng
-  - 确认 SEARXNG_SECRET 已设置为随机值
-  - 确认 Docker Desktop 正在运行且 WSL2 后端已启用
-- Windows 防火墙拦截
-  - 本机访问 localhost:端口 一般无需额外设置；若需局域网访问，请放行该端口的入站规则
+1) 提示 “'-' 不是内部或外部命令”
+- 你把 README 里的列表符号 “- ” 一起复制到命令里了。正确做法是不带 “- ”：
+```
+# 错误：
+- docker --version
+# 正确：
+docker --version
+```
+
+2) 提示 “'docker' 不是内部或外部命令”
+- 确认 Docker Desktop 已启动（系统托盘图标显示 Running）
+- 关闭当前终端，重新打开 PowerShell/CMD 再试
+- 在 CMD 中检查：
+```
+where docker
+```
+- 在 PowerShell 中检查：
+```
+Get-Command docker
+```
+- 若仍不行：
+  - 注销或重启系统以刷新 PATH
+  - 重新安装 Docker Desktop（确保已勾选/默认安装 CLI），典型路径：
+    C:\Program Files\Docker\Docker\resources\bin\docker.exe
+  - 检查是否启用了 WSL2 并在 Docker Desktop 设置中勾选 “Use the WSL 2 based engine”
+
+3) docker compose 命令不存在
+- 试试旧的 Compose V1：
+```
+docker-compose --version
+```
+- 如可用，则把上文命令里的
+```
+docker compose ...
+```
+替换为：
+```
+docker-compose ...
+```
+
+4) 端口被占用
+- 修改 .env 里的 SEARXNG_PORT（例如 8888），然后重新启动：
+```
+docker compose up -d
+```
 
 文件说明（本仓库）
 - docker-compose.yml：SearXNG 容器编排文件（默认映射 8080）
